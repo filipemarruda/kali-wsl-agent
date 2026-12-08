@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Leak guardrail: block commits with the wrong identity or with leaks in staged changes.
+set -euo pipefail
+expected="filipemarruda@gmail.com"
+email_of() { git var "$1" | sed -E 's/.*<([^>]*)>.*/\1/'; }
+for role in AUTHOR COMMITTER; do
+  email=$(email_of "GIT_${role}_IDENT")
+  if [ "$email" != "$expected" ]; then
+    echo "pre-commit: blocked, ${role,,} email is '$email' (expected $expected)." >&2
+    echo "Fix it for this repo with: git config user.email $expected" >&2
+    exit 1
+  fi
+done
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks not found in PATH. Install it from https://github.com/gitleaks/gitleaks/releases" >&2
+  exit 1
+fi
+root=$(git rev-parse --show-toplevel)
+gitleaks git --pre-commit --staged --redact --no-banner --config "$root/.gitleaks.toml" "$root"

@@ -1,0 +1,64 @@
+# Leak guardrails for this repository.
+# Default gitleaks rules (API keys, tokens, private keys, ...) plus a denylist
+# of environment-specific details that must never land in this public repo.
+title = "kali-wsl-agent leak rules"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "private-domain"
+description = "Private or homelab domain"
+regex = '''(?i)\b[a-z0-9.-]*\b(b1k4s\.uk|taurus\.arpa)\b'''
+
+[[rules]]
+id = "vault-host"
+description = "Vault or password manager hostname"
+regex = '''(?i)\bvault\.[a-z0-9-]+\.[a-z]{2,}\b'''
+
+[[rules]]
+id = "corporate-identity"
+description = "Corporate domain or work email"
+regex = '''(?i)(tlecorp|\bfarruda@)'''
+
+[[rules]]
+id = "homelab-terms"
+description = "Homelab platform or service names"
+regex = '''(?i)\b(proxmox|pve[0-9]*|lxc|pct|keycloak|gitea|cs50)\b'''
+
+[[rules]]
+id = "homelab-scripts"
+description = "Names of private homelab helper scripts"
+regex = '''(?i)\b(lsct|ctlct|initct|rmct|scpct|lstp|rmtp|pcthelp|get-dashboard-token|keycloak-sync-users)\b'''
+
+[[rules]]
+id = "homelab-scripts-short"
+description = "Short private script names written as code"
+regex = '''`(conn|freeze|kc)\b'''
+
+[[rules]]
+id = "container-id"
+description = "Container or VM numeric id"
+regex = '''(?i)\b(CT|VM) ?[0-9]{3,4}\b'''
+
+[[rules]]
+id = "home-path"
+description = "Personal home directory path"
+# secretGroup keeps only the user name, because the default global allowlist
+# ignores matches that look like plain filesystem paths.
+regex = '''(?i)(/home/|/mnt/[a-z]/Users/|\b[a-z]:\\Users\\)([a-z0-9._-]+)'''
+secretGroup = 2
+
+[[rules]]
+id = "private-ipv4"
+description = "Private IPv4 address (RFC 1918)"
+regex = '''\b(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})\b'''
+
+  [[rules.allowlists]]
+  description = "Generic subnet used in the nmap example"
+  regexTarget = "line"
+  regexes = ['''nmap -sn 192\.168\.1\.0/24''']
+
+[[allowlists]]
+description = "The rule file itself lists the denied terms"
+paths = ['''(^|/)\.gitleaks\.toml$''']

@@ -69,6 +69,7 @@ This is a specialized agent designed for interacting with a Kali Linux environme
 - **Explain Risks**: Warn about commands that modify system state
 - **Safe Defaults**: Use read-only operations when exploring
 - **Credentials**: Never log or expose sensitive information
+- **No Environment Details**: Never write real hostnames, IP addresses, domains, internal paths, usernames, container ids or employer details into files or commit messages. Use placeholders such as `host.example`, `192.0.2.10` or `~/project`.
 
 ## Technical Preferences
 

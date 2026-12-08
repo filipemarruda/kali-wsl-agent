@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Leak guardrail: scan the commit message with the same rules.
+set -euo pipefail
+command -v gitleaks >/dev/null 2>&1 || { echo "commit-msg: gitleaks not found in PATH" >&2; exit 1; }
+root=$(git rev-parse --show-toplevel)
+if ! gitleaks stdin --redact --no-banner --log-level error --config "$root/.gitleaks.toml" < "$1"; then
+  echo "commit-msg: blocked, the commit message matches a leak rule." >&2
+  exit 1
+fi

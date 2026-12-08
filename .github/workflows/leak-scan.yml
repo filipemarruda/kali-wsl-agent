@@ -1,0 +1,46 @@
+name: leak-scan
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+      EXPECTED_EMAIL: "filipemarruda@gmail.com"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks CLI (free, checksum verified)
+        run: |
+          set -euo pipefail
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -sSfLO "$base/$file"
+          curl -sSfL "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt" | grep " $file\$" | sha256sum -c -
+          tar xzf "$file" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Scan full history
+        run: gitleaks git --config .gitleaks.toml --redact --no-banner --verbose .
+
+      - name: Scan commit messages
+        run: git log --format='%H%n%B' HEAD | gitleaks stdin --config .gitleaks.toml --redact --no-banner --verbose
+
+      - name: Check commit identities
+        run: |
+          set -euo pipefail
+          bad=$(git log --format='%h %ae %ce' HEAD | awk -v e="$EXPECTED_EMAIL" '$2!=e || ($3!=e && $3!="noreply@github.com")')
+          if [ -n "$bad" ]; then
+            echo "Commits with an unexpected author or committer email:"
+            echo "$bad"
+            exit 1
+          fi

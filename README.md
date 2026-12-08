@@ -21,3 +21,11 @@ This repository holds the instructions that shape an AI coding agent working in 
 ## Usage
 
 Open this repository in an editor that reads `.github/copilot-instructions.md` and start the agent from there. Adjust the instructions file to change the agent's behavior.
+
+## Leak guardrails
+
+This repository blocks secrets and environment specific details (private hostnames, domains, IP addresses, home paths, employer details).
+
+- `.gitleaks.toml` extends the default gitleaks rules with a custom denylist.
+- `.githooks/` holds `pre-commit` (identity check plus gitleaks on staged changes), `commit-msg` (scans the message) and `pre-push` (checks every commit about to be pushed). Enable them once per clone with `git config core.hooksPath .githooks` and install the [gitleaks CLI](https://github.com/gitleaks/gitleaks/releases).
+- `.github/workflows/leak-scan.yml` runs the same checks on every push and pull request.

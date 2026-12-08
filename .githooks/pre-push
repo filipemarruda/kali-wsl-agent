@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Leak guardrail: re-check identity and leaks for every commit about to be pushed.
+set -euo pipefail
+expected="filipemarruda@gmail.com"
+root=$(git rev-parse --show-toplevel)
+zero=0000000000000000000000000000000000000000
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue
+  if [ "$remote_sha" = "$zero" ]; then range="$local_sha --not --remotes"; else range="$remote_sha..$local_sha"; fi
+  bad=$(git log --format='%h %ae %ce' $range | awk -v e="$expected" '$2!=e || ($3!=e && $3!="noreply@github.com")')
+  if [ -n "$bad" ]; then
+    echo "pre-push: blocked, commits with an unexpected author or committer email:" >&2
+    echo "$bad" >&2
+    exit 1
+  fi
+  command -v gitleaks >/dev/null 2>&1 || { echo "pre-push: gitleaks not found in PATH" >&2; exit 1; }
+  gitleaks git --log-opts="$range" --redact --no-banner --config "$root/.gitleaks.toml" "$root"
+  git log --format='%H%n%B' $range | gitleaks stdin --redact --no-banner --config "$root/.gitleaks.toml"
+done
